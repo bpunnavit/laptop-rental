@@ -14,8 +14,19 @@ const write = (k, v) => {
 };
 const erase = (k) => { delete memory[k]; try { localStorage.removeItem(k); } catch { /* blocked */ } };
 
+// What each sample laptop is, beyond what the wireframe shows.
+const DETAILS = {
+  'i5 laptop': { cpu: 'Intel Core i5', notes: 'Good for essays, slides and video calls.' },
+  'MacBook Air': { cpu: 'Apple M1', notes: 'Light and quiet. USB-C ports only.' },
+  'i7 laptop': { cpu: 'Intel Core i7', notes: 'Good for CAD, 3D and video editing. Heavier than the others.' },
+  'Ryzen 5 laptop': { cpu: 'AMD Ryzen 5', notes: 'Good for coding with many programs open.' },
+};
 let data;
-const load = () => { data = JSON.parse(read(KEY) || 'null') || seed(); };
+function load() {
+  data = JSON.parse(read(KEY) || 'null') || seed();
+  // Visitors who used the demo before these details existed get them too.
+  for (const l of data.laptops) if (l.id <= 5 && l.cpu === undefined && DETAILS[l.model]) Object.assign(l, { ...DETAILS[l.model], notes: l.notes || DETAILS[l.model].notes });
+}
 const store = {
   all: (kind) => data[kind],
   get: (kind, id) => data[kind].find((x) => x.id === id),
@@ -45,7 +56,7 @@ function seed() {
     { ...pc, ownerId: 5, model: 'i7 laptop', memory: '16 GB', screen: '15 inch', gpu: true, place: 'Engineering Faculty' },
     { ...pc, ownerId: 6, model: 'Ryzen 5 laptop', memory: '16 GB', place: 'Student Dormitory', days: [0, 1, 2, 3, 4, 5, 6] },
     { ...pc, ownerId: 1, model: 'i5 laptop', memory: '8 GB', place: 'Student Dormitory', notes: 'Small scratch on the lid.' },
-  ].map((l, i) => ({ ...l, id: i + 1, createdAt: now }));
+  ].map((l, i) => ({ ...l, ...DETAILS[l.model], notes: l.notes || DETAILS[l.model].notes, id: i + 1, createdAt: now }));
 
   const bookings = [];
   const book = (laptopId, renterId, date, start, hours, status, more = {}) => bookings.push({

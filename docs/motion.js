@@ -33,5 +33,7 @@ export function arrive(main, nav, direction) {
   play(all('.strip i.yours'), { transform: 'scale(0)' }, { start: 350, step: 25, most: 400, duration: 350, easing: BOUNCE });
   // The battery fills up and the big laptop opens its lid.
   play(all('.battery i'), { transform: 'scaleY(0)' }, { start: 300, step: 110, easing: BOUNCE, origin: 'bottom' });
-  play(all('.hero .laptop-icon rect, .photo-big .laptop-icon rect'), { transform: 'scaleY(0)' }, { start: 250, duration: 650, easing: BOUNCE, origin: '50% 14.58px' });
+  play(all('.hero .laptop-icon rect'), { transform: 'scaleY(0)' }, { start: 250, duration: 650, easing: BOUNCE, origin: '50% 14.58px' });
+  play(all('.photo-big .lid'), { transform: 'scaleY(0)' }, { start: 250, duration: 650, easing: BOUNCE, origin: '50% 226px' });
+  play(nav.querySelectorAll('.tab em'), { transform: 'scale(0)' }, { start: 200, easing: BOUNCE });
 }

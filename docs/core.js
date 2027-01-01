@@ -76,16 +76,22 @@ export function createCore({ store, now = Date.now, sendConfirmation, adminEmail
       fail('Pick hours between 9:00 and 18:00.');
   };
 
+  // Listings made before the processor field existed still show one.
+  const chip = (l) => {
+    if (l.cpu) return l.cpu;
+    const intel = /\bi([3579])\b/i.exec(l.model), amd = /ryzen (\d)/i.exec(l.model);
+    return intel ? `Intel Core i${intel[1]}` : amd ? `AMD Ryzen ${amd[1]}` : '';
+  };
   const title = (l) => `${l.model}, ${l.memory} RAM`;
   const showLaptop = (l, me) => ({
-    id: l.id, title: title(l), model: l.model, memory: l.memory, system: l.system, screen: l.screen,
+    id: l.id, title: title(l), model: l.model, cpu: chip(l), memory: l.memory, system: l.system, screen: l.screen,
     storage: l.storage, gpu: l.gpu, charger: l.charger, days: l.days, from: l.from, until: l.until,
     place: l.place, notes: l.notes, price: l.price, mine: !!me && l.ownerId === me.id,
   });
   const showBooking = (b) => {
     const l = laptop(b.laptopId);
     return {
-      id: b.id, laptopId: l.id, title: title(l), model: l.model, place: l.place, date: b.date, start: b.start,
+      id: b.id, laptopId: l.id, title: title(l), model: l.model, system: l.system, gpu: l.gpu, place: l.place, date: b.date, start: b.start,
       hours: b.hours, state: stateOf(b), price: b.price, deposit: b.deposit, total: b.price * b.hours + b.deposit,
       depositTo: b.depositTo, refunded: !!b.refunded, endsAt: at(b.date, b.start + b.hours),
       canPickUp: stateOf(b) === 'paid' && now() >= at(b.date, b.start) - RULES.pickupEarlyMinutes * 60e3,
@@ -116,7 +122,15 @@ export function createCore({ store, now = Date.now, sendConfirmation, adminEmail
 
   const actions = {
     // ---- Account -------------------------------------------------------
-    me: (me) => showMe(me),
+    // `todo` feeds the small numbers in the menu.
+    me: (me) => me && {
+      ...showMe(me),
+      todo: {
+        rentals: bookings().filter((b) => b.renterId === me.id && stateOf(b) === 'approved').length,
+        lending: bookings().filter((b) => laptop(b.laptopId).ownerId === me.id && ['waiting', 'returned'].includes(stateOf(b))).length,
+        admin: me.admin ? bookings().filter((b) => ['problem', 'missed'].includes(stateOf(b))).length : 0,
+      },
+    },
 
     async signUp(_, { name, email, password }) {
       name = text(name, 'Your name', 60);
@@ -281,6 +295,7 @@ export function createCore({ store, now = Date.now, sendConfirmation, adminEmail
       for (const side of ['front', 'keyboard', 'defects']) if (f.photos?.[side]) photos[side] = photo(f.photos[side], side);
       const data = {
         model: text(f.model, 'The laptop name', 40),
+        cpu: text(f.cpu, 'The processor', 30, false),
         memory: oneOf(f.memory, RULES.memory, 'memory size'),
         system: oneOf(f.system, RULES.systems, 'system'),
         screen: oneOf(f.screen, RULES.screens, 'screen size'),

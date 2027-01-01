@@ -1,6 +1,7 @@
 import { api } from '../api.js';
-import { RULES, today, addDays, weekday, dayText, hourText, hoursText, spanText } from '../rules.js';
-import { html, laptopIcon, choice, strip, allHours, money, baht, ask, askPhoto, toast } from '../ui.js';
+import { RULES, today, addDays, weekday, dayText, daysText, hourText, hoursText, spanText } from '../rules.js';
+import { drawLaptop, laptopIconFor } from '../art.js';
+import { html, choice, strip, allHours, money, baht, ask, askPhoto, toast } from '../ui.js';
 
 const firstDay = () => today(Date.now());
 const dayOptions = () => Array.from({ length: RULES.daysAhead + 1 }, (_, i) => addDays(firstDay(), i)).map((d) => [d, dayText(d)]);
@@ -38,8 +39,8 @@ export async function find(app) {
         <div class="list-head"><h2>${results.length} laptop${results.length === 1 ? '' : 's'} free ${dayText(shown.date)} from ${spanText(shown.start, shown.hours)}, nearest first</h2>
           ${results.length ? html`<div class="strip" aria-hidden="true">${allHours.map((h) => html`<span>${h}</span>`)}</div><span class="legend">Yellow keys = your hours</span>` : ''}</div>
         ${results.map((l) => html`<article class="result">
-          ${l.photo ? html`<span class="thumb"><img src="${l.photo}" alt=""></span>` : laptopIcon}
-          <div><h3 class="name">${l.title}</h3><p class="muted small">${l.screen}, ${l.gpu ? 'dedicated GPU' : l.system}${l.mine ? '. Your laptop' : ''}</p></div>
+          ${l.photo ? html`<span class="thumb"><img src="${l.photo}" alt=""></span>` : laptopIconFor(l)}
+          <div><h3 class="name">${l.title}</h3><p class="muted small">${l.cpu ? l.cpu + ', ' : ''}${l.screen}, ${l.gpu ? 'dedicated GPU' : l.system}${l.mine ? '. Your laptop' : ''}</p></div>
           <p class="where">${l.place}</p>${strip(l.free, shown.start, shown.hours)}
           <span class="price">${l.price} THB/hr</span>
           <button class="key" id="view-${l.id}" data-do="view" data-id="${l.id}" aria-label="View ${l.title}, ${l.place}">View</button></article>`)}
@@ -75,10 +76,10 @@ export async function details(app, arg) {
   return {
     view: () => html`<div class="two">
       <section class="stack">
-        <div class="picture photo-big">${l.photos[side] ? html`<img src="${l.photos[side]}" alt="${l.title}, ${side}">` : laptopIcon}</div>
-        <div class="three">${[['front', 'Front'], ['keyboard', 'Keyboard'], ['defects', 'Defects']].map(([s, t]) => html`<button class="picture side" id="side-${s}" data-do="side" data-id="${s}" aria-pressed="${side === s && !!l.photos[s]}" ${l.photos[s] ? '' : html`disabled`}>${l.photos[s] ? html`<img src="${l.photos[s]}" alt="${t}">` : t + ': no photo'}</button>`)}</div>
+        <div class="picture photo-big">${l.photos[side] ? html`<img src="${l.photos[side]}" alt="${l.title}, ${side}">` : html`${drawLaptop(l, side)}<span class="tag">${side === 'defects' ? `No photo of damage yet. ${l.notes ? `Owner's note: ${l.notes}` : 'The owner left no note.'}` : 'Drawing of this model. The owner has not added a photo.'}</span>`}</div>
+        <div class="three">${[['front', 'Front'], ['keyboard', 'Keyboard'], ['defects', 'Defects']].map(([s, t]) => html`<button class="picture side" id="side-${s}" data-do="side" data-id="${s}" aria-pressed="${side === s}">${l.photos[s] ? html`<img src="${l.photos[s]}" alt="">` : drawLaptop(l, s)}<span>${t}</span></button>`)}</div>
         <h1>${l.title}</h1>
-        <div class="specs">${spec(l.screen, 'screen')}${spec(l.storage, 'storage')}${spec(l.system, 'system')}${l.gpu ? spec('GPU', 'dedicated') : ''}${spec(l.charger ? 'Charger' : 'No charger', l.charger ? 'included' : 'bring your own')}</div>
+        <div class="specs">${l.cpu ? spec(l.cpu, 'processor') : ''}${spec(l.memory, 'memory')}${spec(l.storage, 'storage')}${spec(l.screen, 'screen')}${spec(l.system, 'system')}${spec(l.gpu ? 'Dedicated' : 'Built in', 'graphics')}${spec(l.charger ? 'Charger' : 'No charger', l.charger ? 'included' : 'bring your own')}${spec(daysText(l.days), `${hourText(l.from)} to ${hourText(l.until)}`)}</div>
         <p>Pick up and return at ${l.place}. The owner signed up with a university email.</p>
         ${l.notes ? html`<p class="muted">Owner's note: ${l.notes}</p>` : ''}
       </section>
@@ -152,7 +153,7 @@ export async function rentals(app) {
           <button class="key go" id="return-${b.id}" data-do="giveBack" data-id="${b.id}">Report return</button></section>`;
       })}
       <h2>Coming up and past</h2>
-      ${others.length ? html`<div class="list">${others.map((b) => html`<article class="item">${laptopIcon}
+      ${others.length ? html`<div class="list">${others.map((b) => html`<article class="item">${laptopIconFor(b)}
         <div class="grow"><h3 class="name">${b.title}</h3><p class="muted small">${when(b)}, ${b.place}</p></div>${tag(b)}
         ${['waiting', 'approved', 'paid'].includes(b.state) ? html`<div class="row"><button class="key" id="cancel-${b.id}" data-do="cancel" data-id="${b.id}">${b.state === 'waiting' ? 'Cancel request' : 'Cancel'}</button>
           ${b.state === 'approved' ? html`<a class="key go" href="#pay-${b.id}">Pay ${baht(b.total)}</a>` : ''}

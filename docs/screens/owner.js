@@ -1,6 +1,7 @@
 import { api } from '../api.js';
 import { RULES, DAY_NAMES, daysText, hourText, split } from '../rules.js';
-import { html, laptopIcon, strip, allHours, money, baht, ask, toast, selectField, addPhoto, shrinkPhoto } from '../ui.js';
+import { drawLaptop, laptopIconFor } from '../art.js';
+import { html, strip, allHours, money, baht, ask, toast, selectField, addPhoto, shrinkPhoto } from '../ui.js';
 import { tag, when } from './renter.js';
 
 const ticked = {}; // return checklist, kept while the page refreshes
@@ -10,7 +11,7 @@ const CHECKS = ['Screen', 'Keyboard', 'Body', 'Charger'];
 export async function lending(app) {
   const d = await api('lending');
   const act = async (name, args, message) => { await api(name, args); toast(message); await app.reload(); };
-  const list = (title, rows) => rows.length ? html`<h2>${title}</h2><div class="list">${rows.map((b) => html`<article class="item">${laptopIcon}<div class="grow"><h3 class="name">${b.title}</h3><p class="muted small">${when(b)}, ${b.place}, rented by ${b.renter}</p></div>${tag(b)}</article>`)}</div>` : '';
+  const list = (title, rows) => rows.length ? html`<h2>${title}</h2><div class="list">${rows.map((b) => html`<article class="item">${laptopIconFor(b)}<div class="grow"><h3 class="name">${b.title}</h3><p class="muted small">${when(b)}, ${b.place}, rented by ${b.renter}</p></div>${tag(b)}</article>`)}</div>` : '';
   return {
     live: true,
     view: () => html`<div class="stack wide">
@@ -24,7 +25,7 @@ export async function lending(app) {
           <div class="row"><button class="key go" id="good-${b.id}" data-do="allGood" data-id="${b.id}">All good</button><button class="key danger" id="bad-${b.id}" data-do="problem" data-id="${b.id}">Report a problem</button></div></section>`)}</div>` : ''}
       ${list('Booked and in use', d.upcoming)}${list('Problems the admin is handling', d.problems)}
       <h2>My listings</h2>
-      ${d.listings.length ? html`<div class="list">${d.listings.map((l) => html`<article class="item">${laptopIcon}<div class="grow"><h3 class="name">${l.title}</h3><p class="muted small">${daysText(l.days)}, ${hourText(l.from)} to ${hourText(l.until)}, ${l.price} THB per hour</p></div>
+      ${d.listings.length ? html`<div class="list">${d.listings.map((l) => html`<article class="item">${laptopIconFor(l)}<div class="grow"><h3 class="name">${l.title}</h3><p class="muted small">${daysText(l.days)}, ${hourText(l.from)} to ${hourText(l.until)}, ${l.price} THB per hour</p></div>
         <span class="tag approved">Open for rent</span><div class="row"><a class="key" href="#edit-${l.id}" aria-label="Edit ${l.title}">Edit</a><button class="key danger" id="delete-${l.id}" data-do="remove" data-id="${l.id}" aria-label="Delete ${l.title}">Delete</button></div></article>`)}</div>`
         : html`<div class="card empty"><p>You have no laptop listed. A 4-hour rental earns you ${baht(split(4 * RULES.pricePerHour).owner)}.</p></div>`}</div>`,
     change: { tick(el) { const set = (ticked[el.dataset.id] ??= new Set()); el.checked ? set.add(el.value) : set.delete(el.value); } },
@@ -58,25 +59,25 @@ export const proof = (b) => b.pickupPhoto || b.returnPhoto ? html`<div class="pr
 export async function listing(app, arg) {
   const id = arg ? +arg : null;
   const f = id ? await api('myLaptop', { id }) : {
-    model: '', memory: '8 GB', system: 'Windows 11', screen: '14 inch', storage: '512 GB', gpu: false, charger: true,
+    model: '', cpu: '', memory: '8 GB', system: 'Windows 11', screen: '14 inch', storage: '512 GB', gpu: false, charger: true,
     days: [1, 2, 3, 4, 5], from: RULES.openHour, until: RULES.closeHour, place: RULES.places[0], notes: '', photos: {},
   };
   const form = () => document.querySelector('[data-form=listing]');
   const readForm = () => {
     const el = form().elements;
-    for (const k of ['model', 'memory', 'system', 'screen', 'storage', 'place', 'notes']) f[k] = el[k].value;
+    for (const k of ['model', 'cpu', 'memory', 'system', 'screen', 'storage', 'place', 'notes']) f[k] = el[k].value;
     f.from = +el.from.value; f.until = +el.until.value; f.gpu = el.gpu.value === 'yes'; f.charger = el.charger.checked;
   };
   const four = split(4 * RULES.pricePerHour);
   const preview = () => html`<h2 class="muted">Renters will see this</h2>
-    <div class="card stack"><div class="picture photo-big">${f.photos.front ? html`<img src="${f.photos.front}" alt="">` : laptopIcon}</div><h2>${f.model.trim() || 'Your laptop'}, ${f.memory} RAM</h2><p>${f.days.length ? daysText(f.days) : 'No days yet'}, ${hourText(f.from)} to ${hourText(f.until)}<br>${f.place}</p></div>
+    <div class="card stack"><div class="picture photo-big">${f.photos.front ? html`<img src="${f.photos.front}" alt="">` : drawLaptop(f)}</div><h2>${f.model.trim() || 'Your laptop'}, ${f.memory} RAM</h2><p>${f.days.length ? daysText(f.days) : 'No days yet'}, ${hourText(f.from)} to ${hourText(f.until)}<br>${f.place}</p></div>
     ${money([['4-hour rental', four.rent], ['Platform fee 20%', -four.fee], ['You receive', four.owner, true]])}`;
   const show = () => { document.getElementById('preview').innerHTML = preview(); };
   const hours = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => [from + i, hourText(from + i)]);
   return {
     view: () => html`<form class="two list-two" data-form="listing"><section class="stack">
         <h1>${id ? 'Edit your laptop' : 'Tell renters about your laptop'}</h1>
-        <div class="three fields"><label class="field">Laptop<input name="model" id="model" required maxlength="40" placeholder="e.g. i5 laptop" value="${f.model}"></label>
+        <div class="three fields"><label class="field">Laptop<input name="model" id="model" required maxlength="40" placeholder="e.g. i5 laptop" value="${f.model}"></label><label class="field">Processor<input name="cpu" id="cpu" maxlength="30" placeholder="e.g. Intel Core i5" value="${f.cpu}"></label>
           ${selectField('memory', 'Memory', RULES.memory.map((m) => [m, m + ' RAM']), f.memory)}${selectField('system', 'System', RULES.systems, f.system)}
           ${selectField('screen', 'Screen', RULES.screens, f.screen)}${selectField('storage', 'Storage', RULES.storage, f.storage)}${selectField('gpu', 'Graphics', [['no', 'Built in'], ['yes', 'Dedicated GPU']], f.gpu ? 'yes' : 'no')}</div>
         <fieldset><legend>Press the days it is free</legend><div class="days">${[1, 2, 3, 4, 5, 6, 0].map((d) => html`<button type="button" class="hour" id="day-${d}" data-do="day" data-id="${d}" aria-pressed="${f.days.includes(d)}">${DAY_NAMES[d]}</button>`)}</div></fieldset>

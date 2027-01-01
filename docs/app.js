@@ -1,5 +1,6 @@
 // Picks the screen for the address (#find, #laptop-3, #rentals, ...) and draws it.
 import { api, isDemo } from './api.js';
+import { RULES } from './rules.js';
 import { html, laptopIcon, toast } from './ui.js';
 import { find, details, rentals, pay } from './screens/renter.js';
 import { lending, listing } from './screens/owner.js';
@@ -16,6 +17,19 @@ const SCREENS = {
 };
 const LOGIN_FIRST = ['rentals', 'pay', 'lending', 'list', 'edit', 'admin'];
 const TABS = [['find', 'Find a laptop'], ['rentals', 'My rentals'], ['lending', 'My laptops'], ['account', 'Account']];
+
+const ICONS = {
+  find: html`<circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 5 5"/>`,
+  rentals: html`<rect x="2" y="5.5" width="14" height="9" rx="2"/><path d="M18.5 9v2M5.5 8.5v3M9 8.5v3"/>`,
+  lending: html`<rect x="4" y="4" width="12" height="8.5" rx="1.5"/><path d="M1.5 16h17"/>`,
+  account: html`<circle cx="10" cy="6.5" r="3.5"/><path d="M3 18c.5-4 3.5-5.5 7-5.5s6.500 1.500 7 5.500"/>`,
+  admin: html`<path d="M10 2 3.500 4.500V10c0 4 2.700 6.500 6.500 8 3.800-1.500 6.500-4 6.500-8V4.500z"/><path d="m7 9.800 2.200 2.200L13 8"/>`,
+};
+// Rentals run during the campus day, in Thailand time.
+function openText() {
+  const hour = new Date(Date.now() + 7 * 3600e3).getUTCHours();
+  return hour >= RULES.openHour && hour < RULES.closeHour ? `Open until ${RULES.closeHour}:00` : `Opens at ${RULES.openHour}:00`;
+}
 
 const main = document.getElementById('main');
 const nav = document.getElementById('nav');
@@ -60,7 +74,7 @@ async function open(fresh = true) {
   screen = next;
   if (fresh) drawn = '';
   document.title = `${title} · Laptop Rental`;
-  nav.innerHTML = html`<nav aria-label="Main"><a class="brand" href="#find"><span>${laptopIcon}</span>Laptop Rental</a>${[...TABS, ...(app.me?.admin ? [['admin', 'Admin']] : [])].map(([id, label]) => html`<a class="tab" href="#${id}" ${tab === id ? html`aria-current="page"` : ''}>${label}<i></i></a>`)}</nav>`;
+  nav.innerHTML = html`<nav aria-label="Main"><a class="brand" href="#find"><span>${laptopIcon}</span><b>Laptop Rental<small>From ${RULES.pricePerHour} THB an hour</small></b></a><p class="hours">${openText()}</p>${[...TABS, ...(app.me?.admin ? [['admin', 'Admin']] : [])].map(([id, label]) => html`<a class="tab" href="#${id}" ${tab === id ? html`aria-current="page"` : ''}><svg viewBox="0 0 20 20" aria-hidden="true">${ICONS[id]}</svg>${label}${app.me?.todo[id] ? html`<em aria-label="${app.me.todo[id]} waiting for you">${app.me.todo[id]}</em>` : ''}<i></i></a>`)}</nav>`;
   draw();
   if (fresh) { place = to; scrollTo(0, 0); arrive(main, nav, direction); main.focus({ preventScroll: true }); }
 }
