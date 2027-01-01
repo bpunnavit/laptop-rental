@@ -1,0 +1,18 @@
+{
+  "name": "laptop-rental",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Student laptop rental marketplace",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "demo": "node server.js --demo",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "nodemailer": "^11.4.1"
+  }
+}
