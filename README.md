@@ -47,6 +47,7 @@ Use HTTPS. Back up `DATA_DIR`.
 - `docs/rules.js`: price, fee, deposit, places and hours. Change them here.
 - `docs/core.js`: everything users can do, used by the demo and the server.
 - `docs/screens/`: the pages. `docs/styles.css`: colors and sizes from the design system.
+- `docs/motion.js`: the page change animations.
 - `docs/demo.js`: the sample students and laptops.
 - `server.js`: the shared website and its database.
 - `test/`: run with `npm test`.

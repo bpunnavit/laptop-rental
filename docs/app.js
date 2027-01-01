@@ -3,14 +3,15 @@ import { api, isDemo } from './api.js';
 import { html, laptopIcon, toast } from './ui.js';
 import { find, details, rentals, pay } from './screens/renter.js';
 import { lending, listing } from './screens/owner.js';
-import { account, confirm } from './screens/account.js';
+import { account, signUp, checkEmail, confirm, gate } from './screens/account.js';
 import { admin } from './screens/admin.js';
+import { leave, arrive } from './motion.js';
 
 const SCREENS = {
   find: [find, 'find', 'Find a laptop'], laptop: [details, 'find', 'Laptop details'],
   rentals: [rentals, 'rentals', 'My rentals'], pay: [pay, 'rentals', 'Payment'],
   lending: [lending, 'lending', 'My laptops'], list: [listing, 'lending', 'List a laptop'], edit: [listing, 'lending', 'Edit laptop'],
-  account: [account, 'account', 'Account'], confirm: [confirm, 'account', 'Confirm email'],
+  account: [account, 'account', 'Account'], signup: [signUp, 'account', 'Sign up'], email: [checkEmail, 'account', 'Confirm your email'], confirm: [confirm, 'account', 'Confirm email'],
   admin: [admin, 'admin', 'Admin'],
 };
 const LOGIN_FIRST = ['rentals', 'pay', 'lending', 'list', 'edit', 'admin'];
@@ -21,6 +22,7 @@ const nav = document.getElementById('nav');
 let screen = null;
 let run = 0;
 let drawn = '';
+let place = 0; // where the open page sits in the menu
 export const app = { me: null, after: null, go, draw, reload: () => open(false) };
 
 function go(name) { location.hash === '#' + name ? open() : (location.hash = name); }
@@ -40,23 +42,27 @@ async function open(fresh = true) {
   const key = Object.hasOwn(SCREENS, name) ? name : 'find';
   let [build, tab, title] = SCREENS[key];
   let next;
+  const to = [...TABS.map(([id]) => id), 'admin'].indexOf(tab);
+  const direction = to < place ? -1 : 1;
+  const left = fresh && screen ? leave(main, direction) : null;
   try {
     app.me = await api('me');
     if (!app.me && LOGIN_FIRST.includes(key)) {
       app.after = location.hash.slice(1);
-      [build, tab, title] = SCREENS.account;
+      build = gate;
     }
-    next = await build(app, arg);
+    next = await build(app, arg, key);
   } catch (e) {
     next = { view: () => html`<div class="card empty"><h1>That did not work</h1><p>${e.message}</p><a class="key" href="#find">Find a laptop</a></div>` };
   }
+  await left;
   if (mine !== run) return; // a newer page was opened meanwhile
   screen = next;
   if (fresh) drawn = '';
   document.title = `${title} · Laptop Rental`;
-  nav.innerHTML = html`<nav aria-label="Main"><a class="brand" href="#find"><span>${laptopIcon}</span>Laptop Rental</a>${[...TABS, ...(app.me?.admin ? [['admin', 'Admin']] : [])].map(([id, label]) => html`<a class="tab" href="#${id}" ${tab === id ? html`aria-current="page"` : ''}>${label}</a>`)}</nav>`;
+  nav.innerHTML = html`<nav aria-label="Main"><a class="brand" href="#find"><span>${laptopIcon}</span>Laptop Rental</a>${[...TABS, ...(app.me?.admin ? [['admin', 'Admin']] : [])].map(([id, label]) => html`<a class="tab" href="#${id}" ${tab === id ? html`aria-current="page"` : ''}>${label}<i></i></a>`)}</nav>`;
   draw();
-  if (fresh) { scrollTo(0, 0); main.focus({ preventScroll: true }); }
+  if (fresh) { place = to; scrollTo(0, 0); arrive(main, nav, direction); main.focus({ preventScroll: true }); }
 }
 
 // Buttons say data-do="name"; fields say data-change="name".

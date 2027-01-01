@@ -40,9 +40,11 @@ main { flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; padding: 40px 48
 .brand { display: flex; align-items: center; gap: 12px; margin-right: auto; font-size: 20px; font-weight: 600; text-decoration: none; }
 .brand span { display: grid; padding: 6px 10px; background: var(--sun); border: 2px solid var(--ink); border-bottom-width: 5px; border-radius: 10px; }
 .brand svg { width: 30px; }
-.tab { padding: 10px 14px; text-decoration: none; border-bottom: 4px solid transparent; white-space: nowrap; }
-.tab:hover { border-color: var(--line); }
-.tab[aria-current] { font-weight: 600; border-color: var(--ink); }
+.tab { position: relative; padding: 10px 14px 14px; text-decoration: none; white-space: nowrap; }
+.tab i { position: absolute; inset: auto 0 0; height: 4px; }
+.tab:hover i { background: var(--line); }
+.tab[aria-current] { font-weight: 600; } .tab[aria-current] i { background: var(--ink); }
+main { overflow-x: clip; }
 #foot { padding: 16px 48px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); text-align: center; }
 
 .card { background: var(--white); border: 2px solid var(--ink); border-radius: 14px; padding: 24px; }
@@ -127,6 +129,8 @@ fieldset { border: 0; padding: 0; margin: 0; } legend { padding: 0 0 8px; font-s
 /* Welcome */
 .welcome { grid-template-columns: minmax(0, 1fr) minmax(0, 460px); gap: 80px; align-items: center; padding-top: 32px; }
 .welcome .laptop-icon { width: 170px; } .welcome h1 { font-size: 44px; font-weight: 700; } .welcome .card { padding: 28px; }
+/* The R E N T keys from the design system */
+.rent { display: flex; gap: 12px; } .rent b { display: grid; place-items: center; width: 92px; height: 92px; background: var(--white); border: 3px solid var(--ink); border-bottom-width: 10px; border-radius: 18px; font-size: 44px; font-weight: 700; } .rent b:nth-child(2) { background: var(--sun); } .rent b:nth-child(4) { background: var(--orange); }
 hr { width: 100%; border: 0; border-top: 2px solid var(--line); margin: 0; }
 
 /* Admin */
@@ -145,8 +149,9 @@ dialog { width: min(520px, calc(100vw - 32px)); border: 2px solid var(--ink); bo
 }
 @media (max-width: 860px) {
   main { padding: 24px 16px 48px; } #nav nav { padding: 12px 16px 0; flex-wrap: wrap; gap: 4px 0; } #foot { padding: 16px; }
-  .brand { width: 100%; } .tab { flex: 1 1 auto; text-align: center; padding: 10px 2px; font-size: 14px; }
+  .brand { width: 100%; } .tab { flex: 1 1 auto; text-align: center; padding: 10px 2px 14px; font-size: 14px; }
   .two, .pay, .list-two, .welcome { grid-template-columns: minmax(0, 1fr); gap: 28px; } .welcome { padding-top: 0; } .halves { grid-template-columns: minmax(0, 1fr); }
+  .rent { gap: 8px; } .rent b { width: 68px; height: 68px; font-size: 32px; border-radius: 14px; border-bottom-width: 8px; }
   .welcome .laptop-icon { width: 110px; } .welcome h1 { font-size: 34px; } .card, .welcome .card { padding: 20px; }
   .sentence { font-size: 24px; gap: 10px; } .item { flex-wrap: wrap; gap: 12px 16px; } .item .grow { flex: 1 1 calc(100% - 80px); }
 }
